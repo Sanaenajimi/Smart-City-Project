@@ -79,7 +79,7 @@ def load_latest_data():
         return {
             'air': latest_air,
             'weather': latest_weather,
-            'air_avg': df_air.mean() if len(df_air) > 0 else None
+            'air_avg': df_air.mean(numeric_only=True) if len(df_air) > 0 else None
         }
         
     except Exception as e:
@@ -154,7 +154,8 @@ def generate_predictions_simple():
             'timestamp': pred_time.isoformat(),
             'aqi': int(aqi_pred),
             'pm25': round(pm25_pred, 1),
-            'confidence': confidence,
+            'confidence': None,  # Aucun score de confiance calibré
+            'method': 'simulation_heuristique',
             'level': level,
             'level_class': level_class
         })
@@ -211,7 +212,8 @@ def generate_default_predictions():
             'timestamp': pred_time.isoformat(),
             'aqi': int(aqi),
             'pm25': round(pm25, 1),
-            'confidence': confidence,
+            'confidence': None,  # Aucun score de confiance calibré
+            'method': 'simulation_heuristique',
             'level': level,
             'level_class': level_class
         })
@@ -303,7 +305,7 @@ if __name__ == "__main__":
     if predictions and len(predictions) > 0:
         print(f"\n📊 Aperçu des prédictions:")
         for pred in predictions[:6]:
-            print(f"   {pred['time']} - AQI: {pred['aqi']} ({pred['level']}) - Confiance: {pred['confidence']}%")
+            print(f"   {pred['time']} - AQI: {pred['aqi']} ({pred['level']}) (simulation)")
         
         print(f"\n📈 Statistiques:")
         aqi_values = [p['aqi'] for p in predictions]
@@ -314,7 +316,7 @@ if __name__ == "__main__":
         print("\n💡 Conseils:")
         print("   - Les prédictions sont mises à jour automatiquement")
         print("   - Relancez ce script régulièrement pour actualiser")
-        print("   - Plus il y a de données, plus les prédictions sont précises")
+        print("   - Aucune performance prédictive n'est mesurée par ce simulateur.")
     
     print("\n" + "=" * 80)
     print("✅ Script terminé !")
