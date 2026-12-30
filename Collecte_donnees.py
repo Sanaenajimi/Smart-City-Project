@@ -9,17 +9,18 @@ import json
 import time
 import sqlite3
 from datetime import datetime
-import urllib3
+import os
+from dotenv import load_dotenv
 import random
 import schedule
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+load_dotenv()
 
 # ========================================
 # CONFIGURATION
 # ========================================
-AQICN_KEY = "f2ead9da82c3b57265a4da4d6af31d876561e63c"
-OPENWEATHER_KEY = "02f6cb60a87c770ec8554c34959b46ff"
+AQICN_KEY = os.getenv("AQICN_TOKEN", "")
+OPENWEATHER_KEY = os.getenv("OPENWEATHER_KEY", "")
 CITY = "paris"
 LAT = 48.8566
 LON = 2.3522
@@ -52,9 +53,12 @@ print("=" * 70)
 
 def collect_air_quality():
     """Collecte COMPLÈTE de la qualité de l'air avec TOUS les polluants"""
+    if not AQICN_KEY:
+        print("AQICN_TOKEN absent; collecte qualité de l’air ignorée.")
+        return False, None
     try:
         url = f"https://api.waqi.info/feed/{CITY}/?token={AQICN_KEY}"
-        response = requests.get(url, timeout=10, verify=False)
+        response = requests.get(url, timeout=10)
         
         if response.status_code == 200:
             data = response.json()
@@ -123,6 +127,9 @@ def collect_air_quality():
 
 def collect_weather():
     """Collecte COMPLÈTE des données météo"""
+    if not OPENWEATHER_KEY:
+        print("OPENWEATHER_KEY absente; collecte météo ignorée.")
+        return False, None
     try:
         url = "https://api.openweathermap.org/data/2.5/weather"
         params = {
@@ -132,7 +139,7 @@ def collect_weather():
             'units': 'metric', 
             'lang': 'fr'
         }
-        response = requests.get(url, params=params, timeout=10, verify=False)
+        response = requests.get(url, params=params, timeout=10)
         
         if response.status_code == 200:
             data = response.json()
