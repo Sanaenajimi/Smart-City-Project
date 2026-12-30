@@ -9,10 +9,13 @@ from flask_cors import CORS
 import sqlite3
 from datetime import datetime, timedelta
 import json
-import hashlib
+from werkzeug.security import generate_password_hash, check_password_hash
 import secrets
 from functools import wraps
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 from io import BytesIO
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
@@ -22,7 +25,7 @@ app = Flask(__name__)
 
 CORS(app, resources={
     r"/api/*": {
-        "origins": "*",
+        "origins": [o.strip() for o in os.getenv("CORS_ORIGIN", "http://localhost:5173").split(",") if o.strip()],
         "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         "allow_headers": ["Content-Type", "Authorization"]
     }
@@ -39,7 +42,7 @@ def dict_from_row(row):
     return dict(zip(row.keys(), row))
 
 def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
+    return generate_password_hash(password)
 
 def generate_token():
     return secrets.token_hex(32)
@@ -168,15 +171,14 @@ def init_database():
     
     cursor.execute('SELECT COUNT(*) as count FROM users')
     if cursor.fetchone()['count'] == 0:
-        cursor.execute('''
-            INSERT INTO users (name, email, password, role)
-            VALUES (?, ?, ?, ?)
-        ''', ('Admin', 'admin@smartcity.com', hash_password('admin123'), 'admin'))
-        
-        cursor.execute('''
-            INSERT INTO users (name, email, password, role)
-            VALUES (?, ?, ?, ?)
-        ''', ('Marie Dubois', 'marie.dubois@smartcity.com', hash_password('password123'), 'user'))
+        demo_password = os.getenv("SMARTCITY_DEMO_PASSWORD")
+        if demo_password:
+            cursor.execute(
+                "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
+                ("Demo", "demo@smartcity.demo", hash_password(demo_password), "user"),
+            )
+        else:
+            print("SMARTCITY_DEMO_PASSWORD absent : aucun compte seedé.")
     
     conn.commit()
     conn.close()
@@ -194,11 +196,10 @@ def login():
     conn = get_db_connection()
     cursor = conn.cursor()
     
-    cursor.execute('SELECT * FROM users WHERE email = ? AND password = ?', 
-                  (email, hash_password(password)))
+    cursor.execute('SELECT * FROM users WHERE email = ?', (email,))
     user = cursor.fetchone()
     
-    if not user:
+    if not user or not check_password_hash(user['password'], password):
         conn.close()
         return jsonify({"success": False, "message": "Email ou mot de passe incorrect"}), 401
     
@@ -729,9 +730,7 @@ if __name__ == '__main__':
     init_database()
     
     print(f"📡 API disponible sur : http://localhost:5000")
-    print(f"🔐 Login de test : admin@smartcity.com / admin123")
-    print(f"🔐 Login de test : marie.dubois@smartcity.com / password123")
     print("=" * 70)
     print("\n✅ Serveur prêt à recevoir les requêtes...\n")
     
-    app.run(debug=True, host='0.0.0.0', port=5000, use_reloader=False)
+    app.run(debug=False, host='127.0.0.1', port=5000, use_reloader=False)
