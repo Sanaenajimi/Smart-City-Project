@@ -122,7 +122,7 @@ def collect_air_quality():
                 
                 return True, aqi
     except Exception as e:
-        print(f"  ❌ Erreur air quality: {str(e)}")
+        print(f"  ❌ Erreur air quality: {type(e).__name__}")
     return False, None
 
 def collect_weather():
@@ -199,7 +199,7 @@ def collect_weather():
             
             return True, temperature
     except Exception as e:
-        print(f"  ❌ Erreur météo: {str(e)}")
+        print(f"  ❌ Erreur météo: {type(e).__name__}")
     return False, None
 
 def simulate_iot():
@@ -234,7 +234,7 @@ def simulate_iot():
             ''', (sensor_id, location, lat, lon, pm25, pm10, no2, o3, so2, co, temp, humidity))
             count += 1
         except Exception as e:
-            print(f"  ⚠️  Erreur capteur {sensor_id}: {str(e)}")
+            print(f"  ⚠️  Erreur capteur {sensor_id}: {type(e).__name__}")
             pass
     
     conn.commit()
